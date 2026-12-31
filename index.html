@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HR Systems Portfolio — Demos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F4EF; --surface:#FFFFFF; --text:#1E1D1B; --text-dim:#6B6F64; --border:#E2E0D8;
+    --accent:#2F6B5C; --accent-soft:#E3EEEA;
+    --font-display:'Lora', Georgia, serif; --font-body:'Inter', 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#17160F; --surface:#201F19; --text:#EFEEE6; --text-dim:#A4A595; --border:#36382B; --accent:#6FBFA8; --accent-soft:#1B3832; color-scheme: dark; }
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:var(--font-body); padding:48px 20px 70px; }
+  .wrap{ max-width:720px; margin:0 auto; }
+  .eyebrow{ font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin:0 0 10px; }
+  h1{ font-family:var(--font-display); font-size:30px; margin:0 0 10px; }
+  .lead{ color:var(--text-dim); font-size:15px; line-height:1.6; margin:0 0 36px; max-width:560px; }
+  .card{ display:block; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 24px; margin-bottom:16px; text-decoration:none; color:inherit; transition:box-shadow 0.15s, transform 0.15s; }
+  .card:hover{ box-shadow:0 10px 26px rgba(0,0,0,0.08); transform:translateY(-1px); }
+  .card h2{ font-family:var(--font-display); font-size:18px; margin:0 0 6px; }
+  .card p{ font-size:13.5px; color:var(--text-dim); margin:0; line-height:1.55; }
+  .tag{ display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--accent); background:var(--accent-soft); padding:3px 9px; border-radius:99px; margin-bottom:10px; }
+  footer{ margin-top:40px; font-size:12px; color:var(--text-dim); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="eyebrow">Portfolio</p>
+    <h1>HR Systems &amp; Automation — Interactive Demos</h1>
+    <p class="lead">Working recreations of HR tools I've designed and built, using fictional company data throughout. Click through to try each one.</p>
+
+    <a class="card" href="letter-generator-demo.html">
+      <span class="tag">Demo</span>
+      <h2>Letter Generator</h2>
+      <p>Increment, salary plan and resignation-acceptance letters generated from a Mastersheet + Application Form data model, with clickable field mapping and dynamic clause logic. Includes a "How it was built" write-up of the design thinking.</p>
+    </a>
+  </div>
+  <footer>&nbsp;</footer>
+</body>
+</html>

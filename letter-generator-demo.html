@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Letter Generator — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: a narrow letter-type sidebar (like the real tool) beside an Application Form + Mastersheet pair of
+     cards that feed a serif "paper" letter preview; every merge field in the letter is color-coded to its source
+     and clicking it jumps to that source field. A second tab holds the write-up of how the mapping was designed. */
+  :root{
+    --bg:#F5F4EF;
+    --surface:#FFFFFF;
+    --surface-2:#FBFAF7;
+    --sidebar-bg:#EEF1FA;
+    --text:#1E1D1B;
+    --text-dim:#6B6F64;
+    --border:#E2E0D8;
+    --accent:#8B5E34;
+    --accent-soft:#F0E6D8;
+    --ms:#2E4F8E; --ms-soft:#E4E9F5;
+    --af:#B8862E; --af-soft:#F4E9D6;
+    --cp:#3F8F5C; --cp-soft:#E2F0E6;
+    --shadow: 0 10px 30px rgba(30,29,27,0.12);
+    --font-display:'Lora', Georgia, serif;
+    --font-body:'Inter', 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17160F; --surface:#201F19; --surface-2:#1A1A14; --sidebar-bg:#1C2030; --text:#EFEEE6; --text-dim:#A4A595; --border:#36382B;
+      --accent:#D1A873; --accent-soft:#3A2E1E;
+      --ms:#8FA9E0; --ms-soft:#222D45;
+      --af:#D9A24E; --af-soft:#3A2E1A;
+      --cp:#5FB37D; --cp-soft:#1E3324;
+      --shadow: 0 10px 30px rgba(0,0,0,0.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17160F; --surface:#201F19; --surface-2:#1A1A14; --sidebar-bg:#1C2030; --text:#EFEEE6; --text-dim:#A4A595; --border:#36382B;
+    --accent:#D1A873; --accent-soft:#3A2E1E;
+    --ms:#8FA9E0; --ms-soft:#222D45;
+    --af:#D9A24E; --af-soft:#3A2E1A;
+    --cp:#5FB37D; --cp-soft:#1E3324;
+    --shadow: 0 10px 30px rgba(0,0,0,0.5);
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--font-body); display:flex; flex-direction:column; height:100%; overflow:hidden; }
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
+  ::-webkit-scrollbar{ width:9px; height:9px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:99px; }
+  button{ font-family:inherit; }
+
+  header{ flex:0 0 auto; padding:16px 26px; border-bottom:1px solid var(--border); background:var(--surface); display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .wordmark{ font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); }
+  .demo-pill{ font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--accent); background:var(--accent-soft); padding:4px 10px; border-radius:99px; }
+  h1{ font-family:var(--font-display); font-size:19px; font-weight:700; margin:0; }
+  .tabs{ margin-left:auto; display:inline-flex; border:1px solid var(--border); border-radius:9px; overflow:hidden; }
+  .tabs button{ font-size:12.5px; font-weight:700; padding:8px 15px; border:none; background:var(--surface-2); color:var(--text-dim); cursor:pointer; }
+  .tabs button[aria-pressed="true"]{ background:var(--text); color:var(--surface); }
+  .tabs button:first-child{ border-right:1px solid var(--border); }
+
+  main{ flex:1 1 auto; overflow:hidden; display:flex; }
+
+  /* ---- generator view ---- */
+  #generatorView{ display:flex; width:100%; height:100%; }
+  .sidebar{ flex:0 0 240px; background:var(--sidebar-bg); border-right:1px solid var(--border); padding:18px 14px; overflow-y:auto; }
+  .sidebar-title{ font-weight:700; font-size:13px; margin:0 0 12px; padding:0 4px; }
+  .letter-btn{
+    display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border);
+    border-radius:9px; padding:11px 13px; margin-bottom:9px; font-size:13px; font-weight:600; color:var(--text);
+    cursor:pointer;
+  }
+  .letter-btn:hover{ box-shadow:var(--shadow); }
+  .letter-btn[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .letter-btn.disabled{ color:var(--text-dim); cursor:not-allowed; opacity:0.65; }
+  .sidebar-note{ font-size:11.5px; color:var(--text-dim); line-height:1.5; margin:16px 0 8px; padding:0 4px; }
+  .sidebar select{ width:100%; font-family:inherit; font-size:12.5px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); }
+
+  .work-area{ flex:1 1 auto; overflow-y:auto; padding:22px 28px 50px; }
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px; font-size:12px; color:var(--text-dim); }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend .dot{ width:9px; height:9px; border-radius:50%; }
+
+  .cards-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px; }
+  @media (max-width:760px){ .cards-row{ grid-template-columns:1fr; } }
+  .data-card{ border-radius:12px; padding:15px 17px; }
+  .data-card.ms{ background:var(--ms-soft); }
+  .data-card.af{ background:var(--af-soft); }
+  .data-card h3{ margin:0 0 2px; font-size:13.5px; }
+  .data-card .sub{ font-size:11.5px; color:var(--text-dim); margin:0 0 12px; }
+  .field-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-top:1px solid rgba(0,0,0,0.07); font-size:12.5px; transition:background 0.25s; border-radius:6px; }
+  .field-row:first-of-type{ border-top:none; }
+  .field-row dt{ color:var(--text-dim); }
+  .field-row dd{ margin:0; font-weight:600; text-align:right; }
+  .field-row.flash{ background:rgba(255,255,255,0.65); box-shadow:0 0 0 2px var(--accent) inset; }
+  .field-row input, .field-row select{
+    font-family:inherit; font-size:12.5px; font-weight:600; text-align:right; border:1px solid var(--border);
+    border-radius:6px; padding:4px 8px; background:var(--surface); color:var(--text); width:132px;
+  }
+
+  .letter-wrap{ display:flex; justify-content:center; }
+  .letter-paper{
+    background:var(--surface); border:1px solid var(--border); border-radius:4px; box-shadow:var(--shadow);
+    width:100%; max-width:620px; padding:42px 46px; font-family:var(--font-display); font-size:14px; line-height:1.75;
+  }
+  .letter-paper .lh{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; font-family:var(--font-body); }
+  .letter-paper .lh .company{ font-weight:700; font-size:13px; letter-spacing:0.02em; }
+  .letter-paper .lh .conf{ font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-dim); border:1px solid var(--border); padding:4px 9px; border-radius:99px; }
+  .letter-paper .ldate{ font-family:var(--font-body); font-size:12px; color:var(--text-dim); margin-bottom:18px; }
+  .letter-paper h2{ font-size:14.5px; text-align:center; text-decoration:underline; margin:0 0 20px; }
+  .letter-paper p{ margin:0 0 14px; }
+  .tok{ border-radius:3px; padding:0 2px; cursor:pointer; }
+  .tok-ms{ background:var(--ms-soft); color:var(--ms); }
+  .tok-af{ background:var(--af-soft); color:var(--af); }
+  .tok-cp{ background:var(--cp-soft); color:var(--cp); }
+  .letter-paper .sig{ margin-top:30px; font-family:var(--font-body); font-size:12.5px; }
+
+  .empty-note{ color:var(--text-dim); font-size:13.5px; padding:60px 20px; text-align:center; max-width:420px; margin:0 auto; line-height:1.6; }
+
+  /* ---- process view ---- */
+  #processView{ width:100%; height:100%; overflow-y:auto; padding:30px 28px 60px; display:none; }
+  .process-inner{ max-width:760px; margin:0 auto; }
+  .process-inner h1{ font-size:24px; margin:0 0 6px; }
+  .process-inner .lead{ color:var(--text-dim); font-size:14px; margin:0 0 26px; line-height:1.6; }
+  .process-inner h2{ font-family:var(--font-display); font-size:17px; margin:30px 0 8px; }
+  .process-inner p, .process-inner li{ font-size:13.5px; line-height:1.7; color:var(--text); }
+  .process-inner ul{ padding-left:20px; margin:0 0 14px; }
+  .process-inner b{ color:var(--text); }
+
+  .flow{ display:flex; align-items:center; gap:10px; margin:22px 0 10px; flex-wrap:wrap; }
+  .flow-box{ background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:11px 14px; font-size:12px; font-weight:600; text-align:center; min-width:120px; }
+  .flow-stack{ display:flex; flex-direction:column; gap:7px; }
+  .flow-stack .flow-box.ms{ border-color:var(--ms); color:var(--ms); }
+  .flow-stack .flow-box.af{ border-color:var(--af); color:var(--af); }
+  .flow-arrow{ color:var(--text-dim); font-size:18px; }
+  .flow-box.accentbox{ border-color:var(--accent); color:var(--accent); }
+  @media (max-width:620px){ .flow{ flex-direction:column; align-items:stretch; } .flow-arrow{ transform:rotate(90deg); align-self:center; } }
+
+  #toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:var(--bg); font-size:12.5px; font-weight:600; padding:10px 16px; border-radius:9px; opacity:0; pointer-events:none; transition:opacity 0.18s, transform 0.18s; z-index:30; }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="wordmark">Marlow Collective</span>
+  <h1>Letter Generator</h1>
+  <span class="demo-pill">Demo · fictional data</span>
+  <div class="tabs" role="group" aria-label="View">
+    <button id="tab-gen" aria-pressed="true">Generator</button>
+    <button id="tab-process" aria-pressed="false">How it was built</button>
+  </div>
+</header>
+
+<main>
+  <div id="generatorView">
+    <div class="sidebar">
+      <p class="sidebar-title">Letter Generator</p>
+      <div id="letterButtons"></div>
+      <p class="sidebar-note">Select an employee to populate the Mastersheet and Application Form fields below:</p>
+      <select id="employeeSelect"></select>
+    </div>
+    <div class="work-area" id="workArea"></div>
+  </div>
+
+  <div id="processView">
+    <div class="process-inner" id="processContent"></div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- fictional dataset ---------------- */
+
+const MASTERSHEET = [
+  { eid:"MC-SG-0014", name:"Jun Rong Ong",  first:"Jun Rong",  title:"Outlet Manager",   dept:"F&B Operations",    outlet:"Kopi & Co, Orchard",            joined:"2020-01-13", salary:3200, currency:"SGD", type:"Full-Time", mgr:"Marcus Lim" },
+  { eid:"MC-SG-0027", name:"Michelle Tan",  first:"Michelle",  title:"Beauty Therapist", dept:"Beauty Operations", outlet:"Lumière Studio, Raffles Place", joined:"2022-06-06", salary:2400, currency:"SGD", type:"Full-Time", mgr:"Charlotte Ng" },
+  { eid:"MC-SG-0008", name:"Grace Lau",     first:"Grace",     title:"Finance Manager",  dept:"Finance",           outlet:"Head Office, Singapore",        joined:"2019-08-02", salary:5800, currency:"SGD", type:"Full-Time", mgr:"Farah Aziz" },
+  { eid:"MC-MY-0024", name:"Vivian Chong",  first:"Vivian",    title:"Service Crew",     dept:"F&B Operations",    outlet:"Kopi & Co, Petaling Jaya",      joined:"2023-05-22", salary:2100, currency:"MYR", type:"Full-Time", mgr:"Wei Siang Goh" }
+];
+const msByEid = Object.fromEntries(MASTERSHEET.map(m => [m.eid, m]));
+
+const LETTER_TYPES = [
+  { key:"increment",    label:"Increment Letter",             enabled:true,  defaultEid:"MC-SG-0014" },
+  { key:"salaryplan",   label:"Salary Plan",                   enabled:true,  defaultEid:"MC-SG-0008" },
+  { key:"resignation",  label:"Acceptance of Resignation",     enabled:true,  defaultEid:"MC-MY-0024" },
+  { key:"epv",          label:"E-Payment Voucher (EPV)",       enabled:false },
+  { key:"loa",          label:"LOA",                           enabled:false },
+  { key:"bonding",      label:"2 Year Bonding Agreement",      enabled:false },
+  { key:"liquidated",   label:"Liquidated Damage",             enabled:false }
+];
+const typeByKey = Object.fromEntries(LETTER_TYPES.map(t => [t.key, t]));
+
+const FORM_SCHEMAS = {
+  increment: [
+    { id:"effectiveDate",   label:"Effective Date",       type:"date",   default:"2027-01-01" },
+    { id:"incrementPercent",label:"Increment %",           type:"number", default:8 },
+    { id:"justification",  label:"Justification",         type:"text",   default:"Exceeded outlet performance targets, 2 consecutive quarters" },
+    { id:"approvedBy",     label:"Approved By",            type:"text",   default: m => m.mgr },
+    { id:"approvalDate",   label:"Approval Date",          type:"date",   default:"2026-12-18" }
+  ],
+  salaryplan: [
+    { id:"planType",       label:"Plan Type",              type:"select", options:["Post-Probation Confirmation","Merit Adjustment"], default:"Post-Probation Confirmation" },
+    { id:"newSalary",      label:"New Basic Salary",       type:"number", default: m => m.salary + 400 },
+    { id:"allowance",      label:"Transport Allowance",    type:"number", default:150 },
+    { id:"effectiveDate",  label:"Effective Date",         type:"date",   default:"2027-01-15" },
+    { id:"approvedBy",     label:"Approved By",            type:"text",   default: m => m.mgr },
+    { id:"approvalDate",   label:"Approval Date",          type:"date",   default:"2026-12-20" }
+  ],
+  resignation: [
+    { id:"receivedDate",   label:"Resignation Received",   type:"date",   default:"2026-12-10" },
+    { id:"lastWorkingDay", label:"Last Working Day",       type:"date",   default:"2027-01-09" },
+    { id:"noticeDays",     label:"Notice Period (days)",   type:"number", default:30 },
+    { id:"noticeStatus",   label:"Notice Status",          type:"select", options:["Served in Full","Waived"], default:"Served in Full" },
+    { id:"exitScheduled",  label:"Exit Interview Scheduled",type:"select",options:["Yes","No"], default:"Yes" },
+    { id:"approvedBy",     label:"Approved By",            type:"text",   default: m => m.mgr },
+    { id:"approvalDate",   label:"Approval Date",          type:"date",   default:"2026-12-11" }
+  ]
+};
+
+function fmtMoney(n, currency){ return currency + " " + Number(n).toLocaleString("en-SG", { minimumFractionDigits:0 }); }
+function fmtDate(iso){ const d = new Date(iso + "T00:00:00"); return d.toLocaleDateString("en-SG", { year:"numeric", month:"long", day:"numeric" }); }
+function todayStr(){ return new Date().toLocaleDateString("en-SG", { year:"numeric", month:"long", day:"numeric" }); }
+
+function tok(value, source, field){
+  return '<span class="tok tok-' + source + '" data-field="' + field + '">' + value + '</span>';
+}
+
+/* ---------------- state ---------------- */
+let activeType = "increment";
+let activeEid = typeByKey.increment.defaultEid;
+let formValues = {};
+
+function schemaFor(type){ return FORM_SCHEMAS[type] || []; }
+function resetFormValues(type, eid){
+  const m = msByEid[eid];
+  const vals = {};
+  schemaFor(type).forEach(f => { vals[f.id] = typeof f.default === "function" ? f.default(m) : f.default; });
+  formValues = vals;
+}
+resetFormValues(activeType, activeEid);
+
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ---------------- letter builders ---------------- */
+function buildIncrement(m, f){
+  const newSalary = Math.round(m.salary * (1 + Number(f.incrementPercent) / 100));
+  return {
+    title:"Letter of Increment",
+    body:
+      '<p>Dear ' + tok(m.first, "ms", "name") + ',</p>' +
+      '<p>We are pleased to inform you that, following a review of your performance, your Basic Salary will be revised as follows, effective ' + tok(fmtDate(f.effectiveDate), "af", "effectiveDate") + ':</p>' +
+      '<p>Current Basic Salary: ' + tok(fmtMoney(m.salary, m.currency), "ms", "salary") + '<br/>' +
+      'Revised Basic Salary: ' + tok(fmtMoney(newSalary, m.currency), "cp", "incrementPercent") + ' (' + tok(f.incrementPercent + '%', "af", "incrementPercent") + ' increment)</p>' +
+      '<p>This revision has been approved on the basis of: ' + tok(f.justification, "af", "justification") + '.</p>' +
+      '<p>All other terms and conditions of your employment with the Company remain unchanged.</p>' +
+      '<div class="sig">' + tok(f.approvedBy, "af", "approvedBy") + '<br/>' + tok(m.dept, "ms", "dept") + '<br/>Date: ' + tok(fmtDate(f.approvalDate), "af", "approvalDate") + '</div>'
+  };
+}
+
+function buildSalaryPlan(m, f){
+  const total = Number(f.newSalary) + Number(f.allowance);
+  const clause = f.planType === "Post-Probation Confirmation"
+    ? "Your employment status is hereby confirmed as a permanent full-time employee of the Company."
+    : "This adjustment does not otherwise affect your existing employment status.";
+  return {
+    title:"Salary Plan",
+    body:
+      '<p>Dear ' + tok(m.first, "ms", "name") + ',</p>' +
+      '<p>This letter confirms your salary plan under ' + tok(f.planType, "af", "planType") + ', effective ' + tok(fmtDate(f.effectiveDate), "af", "effectiveDate") + ':</p>' +
+      '<p>Basic Salary: ' + tok(fmtMoney(f.newSalary, m.currency), "af", "newSalary") + '<br/>' +
+      'Transport Allowance: ' + tok(fmtMoney(f.allowance, m.currency), "af", "allowance") + '<br/>' +
+      'Total Monthly Package: ' + tok(fmtMoney(total, m.currency), "cp", "newSalary") + '</p>' +
+      '<p>' + clause + '</p>' +
+      '<div class="sig">Approved by ' + tok(f.approvedBy, "af", "approvedBy") + '<br/>Date: ' + tok(fmtDate(f.approvalDate), "af", "approvalDate") + '</div>'
+  };
+}
+
+function buildResignation(m, f){
+  const clauseNotice = f.noticeStatus === "Served in Full"
+    ? "This is in accordance with the notice period of " + tok(f.noticeDays + " days", "af", "noticeDays") + " stipulated in your employment contract."
+    : "The Company has agreed to waive the remaining notice period.";
+  const clauseExit = f.exitScheduled === "Yes"
+    ? "An exit interview has been scheduled prior to your last working day."
+    : "Please contact HR to schedule your exit interview before your last working day.";
+  return {
+    title:"Acceptance of Resignation",
+    body:
+      '<p>Dear ' + tok(m.first, "ms", "name") + ',</p>' +
+      '<p>We acknowledge receipt of your resignation letter dated ' + tok(fmtDate(f.receivedDate), "af", "receivedDate") + ', and confirm acceptance of your resignation from the position of ' + tok(m.title, "ms", "title") + '.</p>' +
+      '<p>Your last working day with the Company will be ' + tok(fmtDate(f.lastWorkingDay), "af", "lastWorkingDay") + '.</p>' +
+      '<p>' + clauseNotice + '</p>' +
+      '<p>' + clauseExit + '</p>' +
+      '<p>We thank you for your contributions and wish you well in your future endeavours.</p>' +
+      '<div class="sig">' + tok(f.approvedBy, "af", "approvedBy") + '<br/>' + tok(m.dept, "ms", "dept") + '<br/>Date: ' + tok(fmtDate(f.approvalDate), "af", "approvalDate") + '</div>'
+  };
+}
+
+const BUILDERS = { increment: buildIncrement, salaryplan: buildSalaryPlan, resignation: buildResignation };
+
+/* ---------------- render: generator view ---------------- */
+function renderSidebar(){
+  document.getElementById("letterButtons").innerHTML = LETTER_TYPES.map(t =>
+    '<button class="letter-btn' + (t.enabled ? "" : " disabled") + '" data-type="' + t.key + '" aria-pressed="' + (activeType === t.key) + '">' + t.label + '</button>'
+  ).join("");
+
+  document.getElementById("employeeSelect").innerHTML = MASTERSHEET.map(m =>
+    '<option value="' + m.eid + '"' + (activeEid === m.eid ? " selected" : "") + '>' + m.name + ' — ' + m.eid + '</option>'
+  ).join("");
+}
+
+function renderWorkArea(){
+  const area = document.getElementById("workArea");
+  const type = typeByKey[activeType];
+  if (!type.enabled){
+    area.innerHTML = '<p class="empty-note">"' + type.label + '" is not wired up in this demo — only Increment Letter, Salary Plan, and Acceptance of Resignation are. Pick one of those from the sidebar.</p>';
+    return;
+  }
+  const m = msByEid[activeEid];
+  const schema = schemaFor(activeType);
+  const letter = BUILDERS[activeType](m, formValues);
+
+  const msRows = [
+    ["Employee ID","eid",m.eid], ["Full Name","name",m.name], ["Job Title","title",m.title],
+    ["Department","dept",m.dept], ["Outlet","outlet",m.outlet], ["Date Joined","joined",fmtDate(m.joined)],
+    ["Current Basic Salary","salary",fmtMoney(m.salary,m.currency)], ["Employment Type","type",m.type], ["Reporting Manager","mgr",m.mgr]
+  ].map(r => '<div class="field-row" id="ms-' + r[1] + '"><dt>' + r[0] + '</dt><dd>' + r[2] + '</dd></div>').join("");
+
+  const afRows = schema.map(f => {
+    let control;
+    if (f.type === "select"){
+      control = '<select data-field="' + f.id + '">' + f.options.map(o => '<option' + (formValues[f.id]===o?" selected":"") + '>' + o + '</option>').join("") + '</select>';
+    } else {
+      control = '<input type="' + f.type + '" data-field="' + f.id + '" value="' + formValues[f.id] + '" />';
+    }
+    return '<div class="field-row" id="af-' + f.id + '"><dt>' + f.label + '</dt><dd>' + control + '</dd></div>';
+  }).join("");
+
+  area.innerHTML =
+    '<div class="legend">' +
+      '<span><span class="dot" style="background:var(--ms)"></span>From Mastersheet</span>' +
+      '<span><span class="dot" style="background:var(--af)"></span>From Application Form</span>' +
+      '<span><span class="dot" style="background:var(--cp)"></span>Computed</span>' +
+      '<span style="margin-left:auto;">Click a highlighted field in the letter to see where it came from.</span>' +
+    '</div>' +
+    '<div class="cards-row">' +
+      '<div class="data-card ms"><h3>Mastersheet record</h3><div class="sub">Source of truth — read-only here</div>' + msRows + '</div>' +
+      '<div class="data-card af"><h3>Application Form</h3><div class="sub">This request\u2019s specific details — edit to regenerate the letter</div>' + afRows + '</div>' +
+    '</div>' +
+    '<div class="letter-wrap"><div class="letter-paper">' +
+      '<div class="lh"><span class="company">MARLOW COLLECTIVE</span><span class="conf">Private &amp; Confidential</span></div>' +
+      '<div class="ldate">' + todayStr() + '</div>' +
+      '<h2>' + letter.title + '</h2>' +
+      letter.body +
+    '</div></div>';
+
+  attachWorkAreaHandlers();
+}
+
+function attachWorkAreaHandlers(){
+  const area = document.getElementById("workArea");
+  area.querySelectorAll(".tok").forEach(el => el.addEventListener("click", () => {
+    const field = el.dataset.field;
+    document.querySelectorAll(".field-row.flash").forEach(r => r.classList.remove("flash"));
+    const row = document.getElementById("ms-" + field) || document.getElementById("af-" + field);
+    if (row){
+      row.classList.add("flash");
+      row.scrollIntoView({ block:"center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      setTimeout(() => row.classList.remove("flash"), 1200);
+    }
+  }));
+  area.querySelectorAll(".data-card.af input, .data-card.af select").forEach(el => el.addEventListener("input", (e) => {
+    formValues[e.target.dataset.field] = e.target.value;
+    renderWorkArea();
+  }));
+}
+
+function render(){ renderSidebar(); renderWorkArea(); }
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-type]");
+  if (btn){
+    const type = typeByKey[btn.dataset.type];
+    if (!type.enabled){ showToast('"' + type.label + '" is not available in this demo.'); return; }
+    activeType = type.key;
+    if (type.defaultEid) activeEid = type.defaultEid;
+    resetFormValues(activeType, activeEid);
+    render();
+  }
+});
+document.getElementById("employeeSelect").addEventListener("change", (e) => {
+  activeEid = e.target.value;
+  resetFormValues(activeType, activeEid);
+  render();
+});
+
+/* ---------------- process (how it was built) view ---------------- */
+function renderProcess(){
+  document.getElementById("processContent").innerHTML =
+    '<h1>How this was built</h1>' +
+    '<p class="lead">The thinking behind the Letter Generator: why two data sources instead of one big form, and how a single field-map config replaced per-letter hardcoding.</p>' +
+
+    '<h2>The problem</h2>' +
+    '<p>Each letter type — increment, salary plan, resignation acceptance, and others — was drafted by hand from an old copy of a similar letter. That meant data occasionally carried over from the wrong employee\u2019s old letter, clauses varied between whoever happened to draft it, and a same-day request meant dropping everything to retype a letter from scratch.</p>' +
+
+    '<h2>The idea: two data sources, one mapping layer</h2>' +
+    '<p>Rather than one long form asking for everything about an employee, I split the data into two sources that already existed for different reasons:</p>' +
+    '<ul>' +
+      '<li><b>Mastersheet</b> \u2014 the single source of truth for who someone is: name, department, outlet, current salary, employment type. This rarely changes per request and should never be retyped by hand.</li>' +
+      '<li><b>Application Form</b> \u2014 the specific detail of this one request: effective date, increment percentage, approver, reason. This is the only thing HR should have to type.</li>' +
+    '</ul>' +
+    '<p>A letter is then just: pull identity facts from the Mastersheet, take the request-specific details from the Application Form, compute anything derivable (new salary, total package), and run all three through a template.</p>' +
+
+    '<div class="flow">' +
+      '<div class="flow-stack"><div class="flow-box ms">Mastersheet</div><div class="flow-box af">Application Form</div></div>' +
+      '<span class="flow-arrow">\u2192</span>' +
+      '<div class="flow-box accentbox">Field&nbsp;Map<br/>(per letter type)</div>' +
+      '<span class="flow-arrow">\u2192</span>' +
+      '<div class="flow-box">Template +<br/>Dynamic Clauses</div>' +
+      '<span class="flow-arrow">\u2192</span>' +
+      '<div class="flow-box accentbox">Generated<br/>Letter</div>' +
+    '</div>' +
+
+    '<h2>Field mapping, not hardcoded logic</h2>' +
+    '<p>Each letter type declares its own field map \u2014 which token comes from the Mastersheet, which from the Application Form, and which is computed \u2014 instead of hardcoding this inside each letter\u2019s code. That map is also what you can see highlighted on the Generator tab: click any field in the letter preview and it jumps to its source, colour-coded the same way everywhere in this demo.</p>' +
+
+    '<h2>Dynamic clauses</h2>' +
+    '<p>Some paragraphs change based on the form answers instead of being separate templates entirely. In this demo: the resignation-acceptance letter\u2019s notice-period clause differs depending on whether notice was served in full or waived, and the salary-plan letter\u2019s status clause differs for a probation confirmation versus a mid-cycle adjustment. Try switching those dropdowns on the Generator tab \u2014 the letter wording updates immediately.</p>' +
+
+    '<h2>Safeguards</h2>' +
+    '<p>Every letter is tied to an Employee ID lookup rather than free text. That is also how the real tool lets HR re-issue an existing letter (like a COE or NDA) for someone already employed, instead of risking a copy-paste from the wrong person\u2019s file.</p>' +
+
+    '<h2>Result</h2>' +
+    '<p>What used to take 15\u201320 minutes of manual drafting and cross-checking per letter now takes under a minute, with formatting and clauses kept consistent across every outlet and every HR staff member drafting one.</p>';
+}
+
+document.getElementById("tab-gen").addEventListener("click", () => {
+  document.getElementById("tab-gen").setAttribute("aria-pressed","true");
+  document.getElementById("tab-process").setAttribute("aria-pressed","false");
+  document.getElementById("generatorView").style.display = "flex";
+  document.getElementById("processView").style.display = "none";
+});
+document.getElementById("tab-process").addEventListener("click", () => {
+  document.getElementById("tab-process").setAttribute("aria-pressed","true");
+  document.getElementById("tab-gen").setAttribute("aria-pressed","false");
+  document.getElementById("generatorView").style.display = "none";
+  document.getElementById("processView").style.display = "block";
+});
+
+render();
+renderProcess();
+})();
+</script>
+</body>
+</html>
